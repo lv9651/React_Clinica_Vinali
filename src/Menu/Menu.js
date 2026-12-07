@@ -147,10 +147,10 @@ const MainLayout = ({ children }) => {
             >
               Reserva tu cita
             </Link>
-            <Link to="/tratamientos" className="nav-item" onClick={toggleMenu}>
+           {/*  <Link to="/tratamientos" className="nav-item" onClick={toggleMenu}>
               Tratamiento
-            </Link>
-            <Link to="/club" className="nav-item" onClick={toggleMenu}>
+            </Link>*/}
+            <Link to="https://vinaliclub.vinali.pe" className="nav-item" onClick={toggleMenu}>
               Club Vinali
             </Link>
             <Link to="/mis-citas" className="nav-item" onClick={toggleMenu}>

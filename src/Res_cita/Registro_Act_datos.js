@@ -1,10 +1,11 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useContext } from 'react';
 import '../CSS/Registro.css';
 import logo from '../assets/Vinali.png';
 import axios from 'axios';
 import { message, Spin } from 'antd';
 import { useNavigate, useLocation } from 'react-router-dom';
 import { BASE_URL } from '../Medico/config';
+import { UsuarioContext } from '../context/AuthContext';
 
 const extraerMensaje = (data) => {
   if (!data) return 'Error desconocido';
@@ -15,9 +16,13 @@ const extraerMensaje = (data) => {
   return 'Error desconocido';
 };
 
+const pick = (...vals) =>
+  vals.find((v) => v !== undefined && v !== null && v !== '') ?? null;
+
 const Registro_act = () => {
   const location = useLocation();
   const navigate = useNavigate();
+  const { setUser } = useContext(UsuarioContext);
 
   const {
     documento,
@@ -66,6 +71,40 @@ const Registro_act = () => {
     }
   }, [contrasena, repetirContrasena]);
 
+  // 👇 Construye el usuario con el MISMO nombre que usa el login:
+  // el login hace setUser(data) y el backend devuelve "numeroDocumento".
+  const construirUsuario = (data) => ({
+    // identificadores
+    usuarioID: pick(data?.usuarioID, data?.idCliente, idCliente),
+    idCliente: pick(data?.idCliente, data?.usuarioID, idCliente),
+
+    // documento (nombre que lee S_per_familiar)
+    numeroDocumento: pick(
+      data?.numeroDocumento,
+      data?.numDocumento,
+      data?.documento,
+      numDocumento
+    ),
+
+    // datos personales
+    nombres: pick(data?.nombres, nombres),
+    apePaterno: pick(data?.apePaterno, data?.apellidoPaterno, apellidoPaterno),
+    apeMaterno: pick(data?.apeMaterno, data?.apellidoMaterno, apellidoMaterno),
+    apellidoPaterno: pick(data?.apellidoPaterno, data?.apePaterno, apellidoPaterno),
+    apellidoMaterno: pick(data?.apellidoMaterno, data?.apeMaterno, apellidoMaterno),
+    email: pick(data?.email, data?.correo, correo),
+    correo: pick(data?.correo, data?.email, correo),
+    celular: pick(data?.celular, data?.telefono, telefono),
+    telefono: pick(data?.telefono, data?.celular, telefono),
+
+    // extras
+    direccion: pick(data?.direccion, direccion),
+    fechaNacimiento: pick(data?.fechaNacimiento, fechaNacimiento),
+    token: pick(data?.token, data?.Token),
+    tipoDocumento: tipoDocumento,
+    origen: pick(data?.origen, 'USUARIO'),
+  });
+
   const handleRegistroSubmit = async (e) => {
     e.preventDefault();
     setMensajeError('');
@@ -108,6 +147,7 @@ const Registro_act = () => {
         );
 
         if (response.data.Accion === 'OK') {
+          setUser(construirUsuario(response.data));
           message.success('¡Cuenta activada exitosamente!');
           navigate('/bienvenida');
         } else {
@@ -137,6 +177,7 @@ const Registro_act = () => {
         );
 
         if (response.data.Accion === 'OK') {
+          setUser(construirUsuario(response.data));
           message.success(
             contrasena
               ? '¡Datos guardados! Ahora puedes entrar con DNI o con Google.'
@@ -170,6 +211,7 @@ const Registro_act = () => {
       );
 
       if (response.data.Accion === 'OK') {
+        setUser(construirUsuario(response.data));
         message.success('¡Registro exitoso!');
         navigate('/bienvenida');
       } else {

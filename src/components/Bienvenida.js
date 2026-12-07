@@ -658,7 +658,7 @@ const Bienvenida = () => {
                 fontSize: '14px',
                 cursor: 'pointer'
               }}
-              onClick={() => navigate('/club')}
+             onClick={() => window.location.href = 'https://vinaliclub.vinali.pe'}
             >
               CONOCER CLUB
             </button>

@@ -1,12 +1,17 @@
-import React, { useState } from 'react';
+import React, { useState, useContext } from 'react';
 import '../CSS/Registroform.css';
 import logo from '../assets/Vinali.png';
 import axios from 'axios';
 import { message, Spin } from 'antd';
 import { useNavigate } from 'react-router-dom';
 import { BASE_URL } from '../Medico/config';
+import { UsuarioContext } from '../context/AuthContext'; // ajusta la ruta si es otra
+
+const pick = (...vals) =>
+  vals.find((v) => v !== undefined && v !== null && v !== '') ?? null;
 
 const Registro = () => {
+  const { setUser } = useContext(UsuarioContext);
   const [tipoDocumento, setTipoDocumento] = useState('1');
   const [numeroDocumento, setDocumento] = useState('');
   const [nombres, setNombres] = useState('');
@@ -31,7 +36,6 @@ const Registro = () => {
   const handleRegistroSubmit = async (e) => {
     e.preventDefault();
 
-    // Validaciones
     if (contrasena !== repetirContrasena) {
       message.error("Las contraseñas no coinciden.");
       return;
@@ -46,7 +50,6 @@ const Registro = () => {
       return;
     }
 
-    // ✅ Payload adaptado al nuevo endpoint
     const datosRegistro = {
       numDocumento: numeroDocumento,
       nombres: nombres,
@@ -62,7 +65,6 @@ const Registro = () => {
     try {
       setLoading(true);
 
-      // ✅ Nuevo endpoint
       const response = await axios.post(
         `${BASE_URL}/api/Usuarios/registrar`,
         datosRegistro,
@@ -71,7 +73,25 @@ const Registro = () => {
 
       const data = response.data;
 
-      // ✅ Manejar casos especiales
+      // 👇 Existe SIN clave → mandar a activar/actualizar datos
+      if (data.Accion === 'ACTIVAR_CUENTA') {
+        message.info('Tu cuenta ya existe. Crea una contraseña para activarla.');
+        navigate('/Registro_Act_datos', {
+          state: {
+            modo: 'activar',
+            idCliente: data.idCliente ?? data.usuarioID ?? null,
+            documento: data.numeroDocumento ?? data.numDocumento ?? numeroDocumento,
+            email: data.correo ?? data.email ?? correo,
+            nombres: data.nombres ?? nombres,
+            apePaterno: data.apellidoPaterno ?? data.apePaterno ?? apellidoPaterno,
+            apeMaterno: data.apellidoMaterno ?? data.apeMaterno ?? apellidoMaterno,
+            celular: data.celular ?? data.telefono ?? telefono,
+          }
+        });
+        return;
+      }
+
+      // Existe CON clave → login
       if (data.Accion === 'YA_EXISTE') {
         message.warning('El documento ya está registrado. Intenta iniciar sesión.');
         navigate('/ReservarCita');
@@ -84,16 +104,31 @@ const Registro = () => {
         return;
       }
 
+      // Éxito
       if (data.Accion === 'OK' || data.usuarioID) {
-        message.success('¡Registro exitoso! Ya puedes iniciar sesión.');
-        navigate('/ReservarCita');
+        setUser({
+          usuarioID: pick(data.usuarioID, data.idCliente),
+          idCliente: pick(data.idCliente, data.usuarioID),
+          numeroDocumento: pick(data.numeroDocumento, data.numDocumento, numeroDocumento),
+          nombres: pick(data.nombres, nombres),
+          apePaterno: pick(data.apePaterno, data.apellidoPaterno, apellidoPaterno),
+          apeMaterno: pick(data.apeMaterno, data.apellidoMaterno, apellidoMaterno),
+          apellidoPaterno: pick(data.apellidoPaterno, data.apePaterno, apellidoPaterno),
+          apellidoMaterno: pick(data.apellidoMaterno, data.apeMaterno, apellidoMaterno),
+          email: pick(data.email, data.correo, correo),
+          correo: pick(data.correo, data.email, correo),
+          celular: pick(data.celular, data.telefono, telefono),
+          telefono: pick(data.telefono, data.celular, telefono),
+          origen: pick(data.origen, 'CLIENTE'),
+        });
+        message.success('¡Registro exitoso!');
+        navigate('/bienvenida');
       } else {
         message.error(data.Mensaje || 'Error al registrar.');
       }
 
     } catch (error) {
       console.error('Error al registrar: ', error);
-
       let errorMessage = 'Ocurrió un error al registrar al usuario.';
       if (error.response) {
         errorMessage = error.response.data?.Mensaje
@@ -101,7 +136,6 @@ const Registro = () => {
           || error.response.data
           || errorMessage;
       }
-
       message.error(errorMessage);
     } finally {
       setLoading(false);
